@@ -110,7 +110,6 @@ class AsyncioProgressbarQueueExecutor(AsyncExecutor):
         self.progress_func = kwargs.get('progress_func', alive_bar)
         self.progress = None
 
-    # TODO: tests
     async def increment_progress(self, count):
         """Update progress by calling the provided progress function."""
         if self.progress:
@@ -120,7 +119,6 @@ class AsyncioProgressbarQueueExecutor(AsyncExecutor):
                 self.progress(count)
                 await asyncio.sleep(0)
 
-    # TODO: tests
     async def stop_progress(self):
         """Stop the progress tracking."""
         if hasattr(self.progress, "close") and self.progress:

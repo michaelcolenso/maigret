@@ -81,6 +81,91 @@ async def test_asyncio_progressbar_queue_executor():
 
 
 @pytest.mark.asyncio
+async def test_queue_executor_increment_progress_with_sync_func():
+    executor = AsyncioProgressbarQueueExecutor(logger=logger)
+    calls: List[int] = []
+    executor.progress = calls.append
+
+    await executor.increment_progress(1)
+    await executor.increment_progress(3)
+
+    assert calls == [1, 3]
+
+
+@pytest.mark.asyncio
+async def test_queue_executor_increment_progress_with_async_func():
+    executor = AsyncioProgressbarQueueExecutor(logger=logger)
+    calls: List[int] = []
+
+    async def progress(count):
+        calls.append(count)
+
+    executor.progress = progress
+
+    await executor.increment_progress(2)
+
+    assert calls == [2]
+
+
+@pytest.mark.asyncio
+async def test_queue_executor_increment_progress_without_progress():
+    executor = AsyncioProgressbarQueueExecutor(logger=logger)
+    assert executor.progress is None
+
+    # must be a no-op, not an error
+    await executor.increment_progress(1)
+
+
+@pytest.mark.asyncio
+async def test_queue_executor_stop_progress_with_sync_close():
+    executor = AsyncioProgressbarQueueExecutor(logger=logger)
+    closed = []
+
+    class Progress:
+        def close(self):
+            closed.append(True)
+
+    executor.progress = Progress()
+
+    await executor.stop_progress()
+
+    assert closed == [True]
+
+
+@pytest.mark.asyncio
+async def test_queue_executor_stop_progress_with_async_close():
+    executor = AsyncioProgressbarQueueExecutor(logger=logger)
+    closed = []
+
+    class Progress:
+        async def close(self):
+            closed.append(True)
+
+    executor.progress = Progress()
+
+    await executor.stop_progress()
+
+    assert closed == [True]
+
+
+@pytest.mark.asyncio
+async def test_queue_executor_stop_progress_without_close():
+    executor = AsyncioProgressbarQueueExecutor(logger=logger)
+    executor.progress = lambda count: None
+
+    # progress without a close method must be a no-op, not an error
+    await executor.stop_progress()
+
+
+@pytest.mark.asyncio
+async def test_queue_executor_stop_progress_without_progress():
+    executor = AsyncioProgressbarQueueExecutor(logger=logger)
+    assert executor.progress is None
+
+    await executor.stop_progress()
+
+
+@pytest.mark.asyncio
 async def test_asyncio_queue_generator_executor():
     tasks: List[Tuple[Callable, list, dict]] = [(func, [n], {}) for n in range(10)]
 
